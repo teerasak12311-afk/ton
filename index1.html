@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deepal S05 EV Charging Tracker</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- SheetJS CDN for Excel Import/Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <style>
+        /* CSS variables for styling */
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --card-border: rgba(226, 232, 240, 0.8);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --primary-glow: rgba(16, 185, 129, 0.08);
+            --primary: #10b981;
+            --primary-hover: #059669;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --info: #3b82f6;
+            --warning: #f59e0b;
+            --font-family: 'Prompt', 'Sarabun', 'Inter', sans-serif;
+        }
+
+        /* Base resets */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(16, 185, 129, 0.05) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(59, 130, 246, 0.05) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 1.5rem;
+            line-height: 1.6;
+        }
+
+        /* Scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.02);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Glassmorphism card utility */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05), 0 4px 12px -5px rgba(0, 0, 0, 0.03);
+            transition: all 0.3s ease;
+        }
+
+        /* Header design */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header-title-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--info));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .header-text h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #0f172a, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-text p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        select.year-selector {
+            background: rgba(0, 0, 0, 0.03);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            outline: none;
+            cursor: pointer;
+            font-family: var(--font-family);
+        }
+
+        /* Admin login button & badge */
+        #admin-login-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 1rem;
+            border-radius: 8px;
+            font-family: var(--font-family);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            transition: all 0.2s;
+        }
+        #admin-login-btn:hover {
+            background: #e2e8f0;
+        }
+        #admin-login-btn.logged-in {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(16,185,129,0.25);
+        }
+
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(59,130,246,0.1);
+            color: #2563eb;
+            border: 1px solid rgba(59,130,246,0.2);
+        }
+        .role-badge.admin {
+            background: rgba(16,185,129,0.1);
+            color: #059669;
+            border-color: rgba(16,185,129,0.25);
+        }
+
+        /* Read-only overlay for non-admin */
+        .readonly-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            z-index: 5;
+            cursor: not-allowed;
+            background: rgba(248,250,252,0.0);
+        }
+
+        .glass-card { position: relative; }
+
+        body.user-mode .readonly-overlay {
+            display: block;
+        }
+
+        /* Dashboard summary grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .metric-card.m-cost::before { background-color: var(--primary); }
+        .metric-card.m-energy::before { background-color: var(--info); }
+        .metric-card.m-count::before { background-color: var(--warning); }
+        .metric-card.m-average::before { background-color: #a855f7; }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-primary);
+        }
+
+        .metric-unit {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-left: 0.25rem;
+        }
+
+        /* Main layout split */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 1024px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Form elements styling */
+        h2.panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        h2.panel-title svg {
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.4rem;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="password"],
+        select {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: var(--text-primary);
+            padding: 0.65rem 0.75rem;
+            border-radius: 8px;
+            font-family: var(--font-family);
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            background: #ffffff;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.2);
+        }
+
+        /* Date picker row – 3 selects */
+        .date-picker-row {
+            display: grid;
+            grid-template-columns: 2fr 3fr 2fr;
+            gap: 0.5rem;
+        }
+
+        .date-picker-row select {
+            text-align: center;
+        }
+
+        /* Custom Slider styles */
+        .slider-container {
+            position: relative;
+            margin-top: 0.5rem;
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--primary);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.25);
+        }
+
+        /* Charging Preview Box */
+        .preview-box {
+            background: rgba(16, 185, 129, 0.05);
+            border: 1px dashed rgba(16, 185, 129, 0.25);
+            border-radius: 10px;
+            padding: 0.85rem;
+            margin: 1.25rem 0;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            text-align: center;
+        }
+
+        .preview-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-val {
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--primary);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .preview-lbl {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.65rem 1rem;
+            border-radius: 8px;
+            font-family: var(--font-family);
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-hover);
+        }
+
+        .btn-sm {
+            padding: 0.35rem 0.65rem;
+            font-size: 0.8rem;
+            border-radius: 6px;
+            width: auto;
+        }
+
+        /* Settings adjustments and User List */
+        .user-list {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            max-height: 180px;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+        }
+
+        .user-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem;
+            background: rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(0, 0, 0, 0.04);
+            border-radius: 8px;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .user-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .user-name {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .user-delete-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.2s;
+        }
+
+        .user-delete-btn:hover {
+            color: var(--danger);
+        }
+
+        /* Color picker custom styled */
+        .color-picker-wrapper {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: none;
+        }
+
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        input[type="color"]::-webkit-color-swatch {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+        }
+
+        /* Settings layout option */
+        .settings-apply-options {
+            margin-top: 0.75rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+
+        /* Charts styling & tab system */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-box {
+            position: relative;
+            height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        /* Monthly Accordion/Collapsible system */
+        .months-accordion {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .month-card {
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.5);
+            transition: background-color 0.2s;
+        }
+
+        .month-card.has-data {
+            border-color: rgba(16, 185, 129, 0.25);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .month-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            cursor: pointer;
+            user-select: none;
+            background: rgba(0, 0, 0, 0.01);
+            transition: background-color 0.2s;
+        }
+
+        .month-header:hover {
+            background-color: rgba(0, 0, 0, 0.03);
+        }
+
+        .month-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .month-badge {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 20px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .month-badge.zero {
+            background: rgba(0, 0, 0, 0.05);
+            color: var(--text-secondary);
+        }
+
+        .month-badge.active {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--primary-hover);
+        }
+
+        .month-summary-mini {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .month-summary-val {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .month-summary-val.cost {
+            color: var(--primary-hover);
+        }
+
+        .month-content {
+            display: none;
+            padding: 1.25rem;
+            border-top: 1px solid var(--card-border);
+            background: rgba(248, 250, 252, 0.75);
+        }
+
+        .month-card.open .month-content {
+            display: block;
+        }
+
+        .month-header-icon {
+            transition: transform 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .month-card.open .month-header-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Monthly Summary Cost Split Box */
+        .split-card {
+            background: #ffffff;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+
+        .split-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .split-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .split-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.85rem;
+            background: rgba(0, 0, 0, 0.02);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 0, 0, 0.03);
+        }
+
+        .split-value {
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Tables */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        th, td {
+            padding: 0.75rem 0.5rem;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        th {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        td.cell-numbers {
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .user-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* Footer Utilities */
+        footer.app-footer {
+            margin-top: 3rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            border-top: 1px solid rgba(0, 0, 0, 0.05);
+            padding-top: 1.5rem;
+            padding-bottom: 1.5rem;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-link-btn {
+            background: none;
+            border: none;
+            color: var(--primary-hover);
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-family: var(--font-family);
+            text-decoration: underline;
+        }
+
+        .footer-link-btn:hover {
+            color: var(--primary);
+        }
+
+        /* Empty states */
+        .empty-placeholder {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .empty-placeholder svg {
+            color: rgba(0, 0, 0, 0.15);
+        }
+
+        /* Alerts and Toast notifications */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-left: 4px solid var(--primary);
+            border-radius: 6px;
+            padding: 0.75rem 1.25rem;
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transform: translateX(120%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            backdrop-filter: blur(10px);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.toast-error {
+            border-left-color: var(--danger);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-container {
+            background: #ffffff;
+            color: #0f172a;
+            width: 90%;
+            max-width: 650px;
+            max-height: 85vh;
+            border-radius: 16px;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15);
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.open .modal-container {
+            transform: scale(1);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            background: #f8fafc;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 16px;
+        }
+
+        /* Login modal specific */
+        #login-modal .modal-container {
+            max-width: 400px;
+        }
+        .login-form-group {
+            margin-bottom: 1.25rem;
+        }
+        .login-icon-wrap {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 1.25rem;
+        }
+        .login-icon-circle {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #10b981, #3b82f6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 24px rgba(16,185,129,0.25);
+        }
+        .login-error {
+            color: var(--danger);
+            font-size: 0.82rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+
+        /* User-mode dimming for editable panels */
+        body.user-mode .edit-only {
+            opacity: 0.4;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        body.user-mode .admin-only-row {
+            display: none !important;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-modal, #print-modal * {
+                visibility: visible;
+            }
+            #print-modal {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: auto;
+                background: #ffffff;
+                backdrop-filter: none;
+                display: block !important;
+            }
+            .modal-container {
+                box-shadow: none;
+                transform: none;
+                max-height: none;
+                width: 100%;
+                max-width: 100%;
+                overflow: visible;
+            }
+            .modal-footer, .print-no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="user-mode">
+
+<div class="container">
+    <!-- Header -->
+    <header>
+        <div class="header-title-container">
+            <div class="header-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+            </div>
+            <div class="header-text">
+                <h1>Deepal S05 EV Charging Tracker</h1>
+                <p>ระบบบันทึกและคำนวณค่าไฟชาร์จรถยนต์ไฟฟ้า Deepal S05 BEV Max (56.1 kWh) ประจำปี</p>
+            </div>
+        </div>
+        
+        <div class="header-actions">
+            <span id="role-badge" class="role-badge">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                ผู้เยี่ยมชม (ดูได้อย่างเดียว)
+            </span>
+            <label for="filter-year" style="margin-bottom: 0; margin-right: 0; font-size: 0.8rem;">ปีที่แสดงผล:</label>
+            <select id="filter-year" class="year-selector" onchange="changeActiveYear()"></select>
+            <button id="admin-login-btn" onclick="openLoginModal()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                <span id="admin-btn-text">เข้าสู่ระบบ Admin</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Dashboard Summary Grid -->
+    <div class="dashboard-grid">
+        <div class="glass-card metric-card m-cost">
+            <div>
+                <div class="metric-label">ค่าไฟฟ้ารวมทั้งปี</div>
+                <div class="metric-value" id="dashboard-total-cost">0.00</div>
+            </div>
+            <div class="metric-unit">บาท</div>
+        </div>
+        <div class="glass-card metric-card m-energy">
+            <div>
+                <div class="metric-label">พลังงานชาร์จรวม</div>
+                <div class="metric-value" id="dashboard-total-energy">0.00</div>
+            </div>
+            <div class="metric-unit">kWh (หน่วย)</div>
+        </div>
+        <div class="glass-card metric-card m-count">
+            <div>
+                <div class="metric-label">จำนวนครั้งที่ชาร์จ</div>
+                <div class="metric-value" id="dashboard-charge-count">0</div>
+            </div>
+            <div class="metric-unit">ครั้ง</div>
+        </div>
+        <div class="glass-card metric-card m-average">
+            <div>
+                <div class="metric-label">ค่าไฟเฉลี่ยต่อครั้ง</div>
+                <div class="metric-value" id="dashboard-avg-cost">0.00</div>
+            </div>
+            <div class="metric-unit">บาท / ครั้ง</div>
+        </div>
+    </div>
+
+    <!-- Main Content Layout -->
+    <div class="main-layout">
+        
+        <!-- Left Column: Forms & Settings -->
+        <div class="left-panel">
+            
+            <!-- Log Charging Form -->
+            <div class="glass-card">
+                <div class="readonly-overlay" title="กรุณาเข้าสู่ระบบ Admin เพื่อแก้ไขข้อมูล"></div>
+                <h2 class="panel-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                    บันทึกการชาร์จไฟใหม่
+                </h2>
+                <form id="charging-form" onsubmit="handleSaveLog(event)">
+                    <div class="form-group">
+                        <label for="log-user">ผู้ใช้งานรถยนต์ *</label>
+                        <select id="log-user" required></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>วันที่ชาร์จ *</label>
+                        <div class="date-picker-row">
+                            <select id="log-day" required></select>
+                            <select id="log-month" required></select>
+                            <select id="log-year-input" required></select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="log-start">แบตเตอรี่เริ่มต้น *</label>
+                            <input type="number" id="log-start" min="0" max="99" value="20" required oninput="syncStartSlider()">
+                            <div class="slider-container">
+                                <input type="range" id="log-start-slider" min="0" max="99" value="20" oninput="syncStartInput()">
+                                <div class="slider-labels">
+                                    <span>0%</span>
+                                    <span>50%</span>
+                                    <span>99%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="log-end">แบตเตอรี่สิ้นสุด *</label>
+                            <input type="number" id="log-end" min="1" max="100" value="80" required oninput="syncEndSlider()">
+                            <div class="slider-container">
+                                <input type="range" id="log-end-slider" min="1" max="100" value="80" oninput="syncEndInput()">
+                                <div class="slider-labels">
+                                    <span>1%</span>
+                                    <span>50%</span>
+                                    <span>100%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Preview -->
+                    <div class="preview-box">
+                        <div class="preview-item">
+                            <div class="preview-val" id="preview-percent">+60%</div>
+                            <div class="preview-lbl">แบตเตอรี่ที่เพิ่ม</div>
+                        </div>
+                        <div class="preview-item">
+                            <div class="preview-val" id="preview-energy">33.60</div>
+                            <div class="preview-lbl">พลังงาน (kWh)</div>
+                        </div>
+                        <div class="preview-item">
+                            <div class="preview-val" id="preview-cost">154.56</div>
+                            <div class="preview-lbl">ค่าไฟ (บาท)</div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                        บันทึกข้อมูลการชาร์จ
+                    </button>
+                </form>
+            </div>
+
+            <!-- Settings Panel -->
+            <div class="glass-card">
+                <div class="readonly-overlay" title="กรุณาเข้าสู่ระบบ Admin เพื่อแก้ไขข้อมูล"></div>
+                <h2 class="panel-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    ตั้งค่ากลางระบบ
+                </h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="setting-rate">ค่าไฟต่อ 1 kWh (บาท)</label>
+                        <input type="number" id="setting-rate" step="0.01" min="0" value="4.60">
+                    </div>
+                    <div class="form-group">
+                        <label for="setting-capacity">ขนาดแบตรถยนต์ (kWh)</label>
+                        <input type="number" id="setting-capacity" step="0.1" min="0" value="56.1">
+                    </div>
+                </div>
+                
+                <button onclick="handleSaveSettings()" class="btn btn-secondary">
+                    บันทึกการตั้งค่า
+                </button>
+
+                <div class="settings-apply-options">
+                    <button onclick="applySettingsRetroactive('rate')" class="btn btn-secondary btn-sm" style="font-size: 0.75rem;" title="อัปเดตอัตราค่าไฟนี้ให้กับบันทึกการชาร์จย้อนหลังทั้งหมด">
+                        ⚡ ปรับค่าไฟประวัติทั้งหมด
+                    </button>
+                    <button onclick="applySettingsRetroactive('capacity')" class="btn btn-secondary btn-sm" style="font-size: 0.75rem;" title="อัปเดตขนาดแบตเตอรี่นี้ให้กับบันทึกการชาร์จย้อนหลังทั้งหมด">
+                        🔋 ปรับขนาดแบตประวัติทั้งหมด
+                    </button>
+                </div>
+            </div>
+
+            <!-- User Management Panel -->
+            <div class="glass-card">
+                <div class="readonly-overlay" title="กรุณาเข้าสู่ระบบ Admin เพื่อแก้ไขข้อมูล"></div>
+                <h2 class="panel-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    จัดการผู้ใช้งาน
+                </h2>
+                <div class="color-picker-wrapper">
+                    <input type="text" id="new-user-name" placeholder="ชื่อผู้ใช้ เช่น ต้น, ต้า" style="flex: 1;">
+                    <input type="color" id="new-user-color" value="#3b82f6" title="เลือกสีประจำตัว">
+                    <button onclick="handleAddUser()" class="btn btn-primary btn-sm" style="width: auto;">เพิ่ม</button>
+                </div>
+
+                <div class="user-list" id="users-container">
+                    <!-- Dynamic User List -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Visual Charts & Monthly Log Tables -->
+        <div class="right-panel">
+            
+            <!-- Charts Box -->
+            <div class="glass-card">
+                <h2 class="panel-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    วิเคราะห์ข้อมูลประจำปี <span id="chart-year-title" style="margin-left:0.25rem;"></span>
+                </h2>
+                <div class="charts-container">
+                    <div>
+                        <div style="font-size: 0.8rem; text-align: center; color: var(--text-secondary); margin-bottom: 0.5rem;">ยอดรวมค่าไฟแยกรายเดือน (บาท)</div>
+                        <div class="chart-box">
+                            <canvas id="monthlyChart"></canvas>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="font-size: 0.8rem; text-align: center; color: var(--text-secondary); margin-bottom: 0.5rem;">สัดส่วนค่าไฟแบ่งตามผู้ใช้ (บาท)</div>
+                        <div class="chart-box">
+                            <canvas id="userChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Records -->
+            <div class="glass-card">
+                <h2 class="panel-title">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    ตารางบันทึกการชาร์จรายเดือน
+                </h2>
+                <div class="months-accordion" id="months-accordion-container">
+                    <!-- Dynamic Month Cards -->
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Footer & Data Options -->
+    <footer class="app-footer">
+        <p>แอปพลิเคชันคำนวณและเก็บบันทึกข้อมูลภายในเครื่องคอมพิวเตอร์ของคุณ (ไม่ส่งข้อมูลออกนอกระบบภายนอก)</p>
+        <div class="footer-links">
+            <button onclick="exportExcel()" class="footer-link-btn">📥 ส่งออกข้อมูลเป็น Excel (Export Excel)</button>
+            <button id="import-btn" onclick="checkAdminThenImport()" class="footer-link-btn">📤 นำเข้าข้อมูลจาก Excel (Import Excel)</button>
+            <button id="reset-btn" onclick="checkAdminThenReset()" class="footer-link-btn" style="color: var(--danger);">⚠️ ล้างข้อมูลระบบใหม่หมด</button>
+        </div>
+        <input type="file" id="import-file-input" style="display: none;" onchange="importExcel(event)" accept=".xlsx, .xls">
+    </footer>
+</div>
+
+<!-- Login Modal -->
+<div id="login-modal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3 style="font-size: 1.1rem; font-weight: 600;">เข้าสู่ระบบผู้ดูแล (Admin)</h3>
+            <button onclick="closeLoginModal()" class="user-delete-btn" style="padding:0.25rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="login-icon-wrap">
+                <div class="login-icon-circle">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                </div>
+            </div>
+            <div id="login-admin-info" style="text-align:center; margin-bottom:1.25rem; font-size:0.85rem; color:var(--text-secondary);">
+                กรอกรหัสผ่าน Admin เพื่อเข้าสู่โหมดแก้ไขข้อมูล
+            </div>
+            <div class="login-form-group">
+                <label for="login-username">ชื่อผู้ใช้ (Username)</label>
+                <input type="text" id="login-username" placeholder="กรอก username" autocomplete="username">
+            </div>
+            <div class="login-form-group">
+                <label for="login-password">รหัสผ่าน (Password)</label>
+                <input type="password" id="login-password" placeholder="กรอก password" autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()">
+            </div>
+            <div id="login-error" class="login-error">❌ ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</div>
+        </div>
+        <div class="modal-footer">
+            <button onclick="closeLoginModal()" class="btn btn-secondary btn-sm" style="width: auto;">ยกเลิก</button>
+            <button onclick="doLogin()" class="btn btn-primary btn-sm" style="width: auto;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                เข้าสู่ระบบ
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Print Invoice Modal -->
+<div id="print-modal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3 style="font-size: 1.1rem; font-weight: 600;">ใบแจ้งยอดสรุปค่าไฟชาร์จ EV</h3>
+            <button onclick="closePrintModal()" class="user-delete-btn print-no-print" style="padding:0.25rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+        <div class="modal-body" id="print-modal-body">
+            <!-- Dynamic Invoice Content -->
+        </div>
+        <div class="modal-footer print-no-print">
+            <button onclick="closePrintModal()" class="btn btn-secondary btn-sm" style="width: auto;">ปิดหน้าต่าง</button>
+            <button onclick="triggerPrintInvoice()" class="btn btn-primary btn-sm" style="width: auto;">🖨️ สั่งพิมพ์ / บันทึก PDF</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notifications -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- JavaScript Logic -->
+<script type="module">
+    // ===== FIREBASE INITIALIZATION =====
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA5xz0BnACkwwSuI9ySTPE9zfLhO4ipZUk",
+      authDomain: "home-32f63.firebaseapp.com",
+      databaseURL: "https://home-32f63-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "home-32f63",
+      storageBucket: "home-32f63.firebasestorage.app",
+      messagingSenderId: "573094904243",
+      appId: "1:573094904243:web:5cd240f3f129393d040bc6",
+      measurementId: "G-QKF8W9KPSX"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // ===== CONSTANTS =====
+    const ADMIN_ID = "admin";
+    const ADMIN_PASS = "admin123";
+
+    // System state
+    let state = {
+        settings: {
+            batteryCapacity: 56.1,
+            electricityRate: 4.60
+        },
+        users: [
+            { id: "u-default-1", name: "ต้น", color: "#10b981" },
+            { id: "u-default-2", name: "ต้า", color: "#3b82f6" }
+        ],
+        logs: [],
+        activeYear: new Date().getFullYear()
+    };
+
+    // Auth state (not persisted)
+    let isAdmin = false;
+
+    // Month List
+    const THAI_MONTHS = [
+        "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+        "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+    ];
+
+    const THAI_MONTHS_SHORT = [
+        "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+        "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+    ];
+
+    // Chart instances
+    let monthlyChartInstance = null;
+    let userChartInstance = null;
+
+    // ===== AUTH FUNCTIONS =====
+    function openLoginModal() {
+        if (isAdmin) {
+            // Already admin – offer logout
+            if (confirm("คุณต้องการออกจากระบบ Admin หรือไม่?")) {
+                doLogout();
+            }
+            return;
+        }
+        document.getElementById("login-username").value = "";
+        document.getElementById("login-password").value = "";
+        document.getElementById("login-error").style.display = "none";
+        document.getElementById("login-modal").classList.add("open");
+        setTimeout(() => document.getElementById("login-username").focus(), 300);
+    }
+
+    function closeLoginModal() {
+        document.getElementById("login-modal").classList.remove("open");
+    }
+
+    function doLogin() {
+        const username = document.getElementById("login-username").value.trim();
+        const password = document.getElementById("login-password").value;
+        const errEl = document.getElementById("login-error");
+
+        if (username === ADMIN_ID && password === ADMIN_PASS) {
+            isAdmin = true;
+            errEl.style.display = "none";
+            closeLoginModal();
+            applyRoleUI();
+            showToast("เข้าสู่ระบบ Admin สำเร็จ! คุณสามารถแก้ไขข้อมูลได้แล้ว");
+        } else {
+            errEl.style.display = "block";
+            document.getElementById("login-password").value = "";
+            document.getElementById("login-password").focus();
+        }
+    }
+
+    function doLogout() {
+        isAdmin = false;
+        applyRoleUI();
+        showToast("ออกจากระบบ Admin แล้ว (โหมดดูข้อมูลเท่านั้น)");
+    }
+
+    function applyRoleUI() {
+        const body = document.body;
+        const badge = document.getElementById("role-badge");
+        const btn = document.getElementById("admin-login-btn");
+        const btnText = document.getElementById("admin-btn-text");
+
+        if (isAdmin) {
+            body.classList.remove("user-mode");
+            badge.className = "role-badge admin";
+            badge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> Admin (แก้ไขได้)`;
+            btn.classList.add("logged-in");
+            btnText.textContent = "ออกจากระบบ Admin";
+        } else {
+            body.classList.add("user-mode");
+            badge.className = "role-badge";
+            badge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> ผู้เยี่ยมชม (ดูได้อย่างเดียว)`;
+            btn.classList.remove("logged-in");
+            btnText.textContent = "เข้าสู่ระบบ Admin";
+        }
+    }
+
+    function checkAdminThenImport() {
+        if (!isAdmin) {
+            showToast("กรุณาเข้าสู่ระบบ Admin ก่อนนำเข้าข้อมูล", "error");
+            return;
+        }
+        triggerImport();
+    }
+
+    function checkAdminThenReset() {
+        if (!isAdmin) {
+            showToast("กรุณาเข้าสู่ระบบ Admin ก่อนล้างข้อมูล", "error");
+            return;
+        }
+        handleResetAll();
+    }
+
+    // ===== DATE PICKER HELPERS =====
+    function buildDatePickers() {
+        const dayEl = document.getElementById("log-day");
+        const monthEl = document.getElementById("log-month");
+        const yearInputEl = document.getElementById("log-year-input");
+
+        // Days 1-31
+        dayEl.innerHTML = "";
+        for (let d = 1; d <= 31; d++) {
+            const opt = document.createElement("option");
+            opt.value = d;
+            opt.text = String(d).padStart(2, "0");
+            dayEl.appendChild(opt);
+        }
+
+        // Months
+        monthEl.innerHTML = "";
+        THAI_MONTHS.forEach((name, idx) => {
+            const opt = document.createElement("option");
+            opt.value = idx + 1;
+            opt.text = name;
+            monthEl.appendChild(opt);
+        });
+
+        // Years: currentYear-2 to currentYear+10 (~13 options)
+        yearInputEl.innerHTML = "";
+        const currentYear = new Date().getFullYear();
+        for (let y = currentYear - 2; y <= currentYear + 10; y++) {
+            const opt = document.createElement("option");
+            opt.value = y;
+            opt.text = y;
+            yearInputEl.appendChild(opt);
+        }
+
+        // Default to today
+        const today = new Date();
+        dayEl.value = today.getDate();
+        monthEl.value = today.getMonth() + 1;
+        yearInputEl.value = today.getFullYear();
+    }
+
+    function getSelectedDate() {
+        const d = parseInt(document.getElementById("log-day").value);
+        const m = parseInt(document.getElementById("log-month").value);
+        const y = parseInt(document.getElementById("log-year-input").value);
+        // Returns ISO date string YYYY-MM-DD
+        return `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    }
+
+    function buildYearSelector() {
+        const select = document.getElementById("filter-year");
+        select.innerHTML = "";
+        const currentYear = new Date().getFullYear();
+        // currentYear-2 to currentYear+10 => ~13 options
+        for (let y = currentYear + 10; y >= currentYear - 2; y--) {
+            const opt = document.createElement("option");
+            opt.value = y;
+            opt.text = y;
+            select.appendChild(opt);
+        }
+        select.value = state.activeYear;
+    }
+
+    // ===== TOAST =====
+    function showToast(message, type = "success") {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        toast.className = `toast ${type === 'error' ? 'toast-error' : ''}`;
+        
+        let icon = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
+        if (type === 'error') {
+            icon = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+        }
+        
+        toast.innerHTML = `${icon} <span>${message}</span>`;
+        container.appendChild(toast);
+        
+        setTimeout(() => toast.classList.add("show"), 10);
+        setTimeout(() => {
+            toast.classList.remove("show");
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // ===== STORAGE =====
+    // ===== STORAGE (Firebase Realtime Database) =====
+    function loadData() {
+        // Listen for changes from Firebase
+        const dbRef = ref(db, 'ev_tracker');
+        onValue(dbRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                if (data.settings) state.settings = data.settings;
+                
+                // Parse users (force array)
+                if (data.users) {
+                    state.users = Array.isArray(data.users) 
+                        ? data.users 
+                        : Object.values(data.users);
+                } else {
+                    state.users = [];
+                }
+
+                // Parse logs (force array)
+                if (data.logs) {
+                    state.logs = Array.isArray(data.logs) 
+                        ? data.logs 
+                        : Object.values(data.logs);
+                } else {
+                    state.logs = [];
+                }
+
+                if (data.activeYear) state.activeYear = data.activeYear;
+
+                // Migration logic: update old default battery capacity to 56.1
+                if (state.settings.batteryCapacity === 56.0) {
+                    state.settings.batteryCapacity = 56.1;
+                }
+
+                // If user list matches old defaults exactly and there are no logs, migrate to Ton & Ta
+                if (state.logs.length === 0 && state.users.length === 3 &&
+                    state.users.some(u => u.name === "พ่อ") &&
+                    state.users.some(u => u.name === "แม่") &&
+                    state.users.some(u => u.name === "ลูก")) {
+                    state.users = [
+                        { id: "u-default-1", name: "ต้น", color: "#10b981" },
+                        { id: "u-default-2", name: "ต้า", color: "#3b82f6" }
+                    ];
+                }
+                
+                // Trigger UI update
+                updateUI();
+                
+                // Populate settings input values
+                document.getElementById("setting-rate").value = state.settings.electricityRate;
+                document.getElementById("setting-capacity").value = state.settings.batteryCapacity;
+                buildYearSelector();
+                calculatePreview();
+            } else {
+                // Database is empty, initialize it with the default state
+                saveData();
+            }
+        }, (error) => {
+            console.error("Firebase load error", error);
+            showToast("โหลดข้อมูลจาก Firebase ล้มเหลว", "error");
+        });
+    }
+
+    function saveData() {
+        const dbRef = ref(db, 'ev_tracker');
+        set(dbRef, {
+            settings: state.settings,
+            users: state.users,
+            logs: state.logs,
+            activeYear: state.activeYear
+        }).catch((error) => {
+            console.error("Firebase save error", error);
+            showToast("บันทึกข้อมูลไป Firebase ล้มเหลว", "error");
+        });
+    }
+
+    // ===== PREVIEW MATH =====
+    function getFormValues() {
+        const capacity = parseFloat(state.settings.batteryCapacity) || 56.1;
+        const rate = parseFloat(state.settings.electricityRate) || 4.60;
+        const start = parseInt(document.getElementById("log-start").value) || 0;
+        const end = parseInt(document.getElementById("log-end").value) || 0;
+        return { capacity, rate, start, end };
+    }
+
+    function calculatePreview() {
+        const { capacity, rate, start, end } = getFormValues();
+        const diffPercent = end - start;
+        
+        const previewPercent = document.getElementById("preview-percent");
+        const previewEnergy = document.getElementById("preview-energy");
+        const previewCost = document.getElementById("preview-cost");
+
+        if (diffPercent <= 0) {
+            previewPercent.innerHTML = `<span style="color:var(--danger)">ข้อผิดพลาด</span>`;
+            previewEnergy.innerHTML = `<span style="color:var(--danger)">0.00</span>`;
+            previewCost.innerHTML = `<span style="color:var(--danger)">0.00</span>`;
+            return;
+        }
+
+        const energy = (diffPercent * capacity) / 100;
+        const cost = energy * rate;
+
+        previewPercent.innerText = `+${diffPercent}%`;
+        previewPercent.style.color = "var(--primary)";
+        previewEnergy.innerText = energy.toFixed(2);
+        previewEnergy.style.color = "var(--primary)";
+        previewCost.innerText = cost.toFixed(2);
+        previewCost.style.color = "var(--primary)";
+    }
+
+    // ===== SLIDER SYNC =====
+    function syncStartSlider() {
+        let val = parseInt(document.getElementById("log-start").value);
+        if (val < 0) val = 0;
+        if (val > 99) val = 99;
+        document.getElementById("log-start-slider").value = val;
+        document.getElementById("log-start").value = val;
+        let endVal = parseInt(document.getElementById("log-end").value);
+        if (endVal <= val) {
+            document.getElementById("log-end").value = val + 1;
+            document.getElementById("log-end-slider").value = val + 1;
+        }
+        calculatePreview();
+    }
+
+    function syncStartInput() {
+        const val = document.getElementById("log-start-slider").value;
+        document.getElementById("log-start").value = val;
+        let endVal = parseInt(document.getElementById("log-end").value);
+        if (endVal <= val) {
+            document.getElementById("log-end").value = parseInt(val) + 1;
+            document.getElementById("log-end-slider").value = parseInt(val) + 1;
+        }
+        calculatePreview();
+    }
+
+    function syncEndSlider() {
+        let val = parseInt(document.getElementById("log-end").value);
+        if (val < 1) val = 1;
+        if (val > 100) val = 100;
+        document.getElementById("log-end-slider").value = val;
+        document.getElementById("log-end").value = val;
+        let startVal = parseInt(document.getElementById("log-start").value);
+        if (startVal >= val) {
+            document.getElementById("log-start").value = val - 1;
+            document.getElementById("log-start-slider").value = val - 1;
+        }
+        calculatePreview();
+    }
+
+    function syncEndInput() {
+        const val = document.getElementById("log-end-slider").value;
+        document.getElementById("log-end").value = val;
+        let startVal = parseInt(document.getElementById("log-start").value);
+        if (startVal >= val) {
+            document.getElementById("log-start").value = parseInt(val) - 1;
+            document.getElementById("log-start-slider").value = parseInt(val) - 1;
+        }
+        calculatePreview();
+    }
+
+    // ===== USER MANAGEMENT =====
+    function renderUsers() {
+        const container = document.getElementById("users-container");
+        const dropdown = document.getElementById("log-user");
+        
+        container.innerHTML = "";
+        dropdown.innerHTML = "";
+
+        if (state.users.length === 0) {
+            container.innerHTML = `
+                <div class="empty-placeholder" style="padding: 1rem 0;">
+                    <span>ยังไม่มีผู้ใช้งาน กรุณาเพิ่มผู้ใช้ก่อนเพื่อระบุตัวตนการชาร์จ</span>
+                </div>
+            `;
+            const opt = document.createElement("option");
+            opt.text = "-- กรุณาเพิ่มผู้ใช้อย่างน้อย 1 คน --";
+            opt.value = "";
+            dropdown.appendChild(opt);
+            dropdown.disabled = true;
+            return;
+        }
+
+        dropdown.disabled = false;
+
+        state.users.forEach(user => {
+            const userDiv = document.createElement("div");
+            userDiv.className = "user-item";
+            
+            const userLogsCount = state.logs.filter(l => l.userId === user.id).length;
+
+            userDiv.innerHTML = `
+                <div class="user-info">
+                    <span class="user-color" style="background-color: ${user.color};"></span>
+                    <span class="user-name">${user.name}</span>
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);">(${userLogsCount} รายการ)</span>
+                </div>
+                <button class="user-delete-btn" onclick="handleDeleteUser('${user.id}')" title="ลบผู้ใช้นี้">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                </button>
+            `;
+            container.appendChild(userDiv);
+
+            const opt = document.createElement("option");
+            opt.value = user.id;
+            opt.text = user.name;
+            dropdown.appendChild(opt);
+        });
+    }
+
+    function handleAddUser() {
+        if (!isAdmin) { showToast("กรุณาเข้าสู่ระบบ Admin ก่อน", "error"); return; }
+        const nameInput = document.getElementById("new-user-name");
+        const colorInput = document.getElementById("new-user-color");
+        const name = nameInput.value.trim();
+        const color = colorInput.value;
+
+        if (!name) { showToast("กรุณากรอกชื่อผู้ใช้งาน", "error"); return; }
+
+        if (state.users.some(u => u.name.toLowerCase() === name.toLowerCase())) {
+            showToast("ชื่อผู้ใช้นี้มีอยู่ในระบบแล้ว", "error");
+            return;
+        }
+
+        const newUser = { id: 'u-' + Date.now(), name: name, color: color };
+        state.users.push(newUser);
+        saveData();
+        renderUsers();
+        updateUI();
+        nameInput.value = "";
+        showToast(`เพิ่มผู้ใช้งาน "${name}" สำเร็จ`);
+    }
+
+    function handleDeleteUser(userId) {
+        if (!isAdmin) { showToast("กรุณาเข้าสู่ระบบ Admin ก่อน", "error"); return; }
+        const user = state.users.find(u => u.id === userId);
+        if (!user) return;
+
+        const userLogs = state.logs.filter(l => l.userId === userId);
+        
+        let confirmMsg = `คุณแน่ใจหรือไม่ที่จะลบผู้ใช้ "${user.name}"?`;
+        if (userLogs.length > 0) {
+            confirmMsg = `⚠️ ผู้ใช้ "${user.name}" มีประวัติการชาร์จทั้งหมด ${userLogs.length} รายการ การลบผู้ใช้จะเป็นการลบประวัติการชาร์จทั้งหมดของคนนี้ด้วย ยืนยันที่จะลบหรือไม่?`;
+        }
+
+        if (confirm(confirmMsg)) {
+            state.logs = state.logs.filter(l => l.userId !== userId);
+            state.users = state.users.filter(u => u.id !== userId);
+            saveData();
+            renderUsers();
+            updateUI();
+            showToast(`ลบผู้ใช้งานและประวัติการชาร์จเรียบร้อย`);
+        }
+    }
+
+    // ===== SETTINGS =====
+    function handleSaveSettings() {
+        if (!isAdmin) { showToast("กรุณาเข้าสู่ระบบ Admin ก่อน", "error"); return; }
+        const rateInput = document.getElementById("setting-rate");
+        const capacityInput = document.getElementById("setting-capacity");
+        
+        const rate = parseFloat(rateInput.value);
+        const capacity = parseFloat(capacityInput.value);
+
+        if (isNaN(rate) || rate < 0) { showToast("กรุณากรอกอัตราค่าไฟที่ถูกต้อง", "error"); return; }
+        if (isNaN(capacity) || capacity <= 0) { showToast("กรุณากรอกขนาดแบตเตอรี่ที่ถูกต้อง", "error"); return; }
+
+        state.settings.electricityRate = rate;
+        state.settings.batteryCapacity = capacity;
+        saveData();
+        calculatePreview();
+        showToast("บันทึกการตั้งค่ากลางระบบแล้ว");
+    }
+
+    function applySettingsRetroactive(type) {
+        if (!isAdmin) { showToast("กรุณาเข้าสู่ระบบ Admin ก่อน", "error"); return; }
+        if (state.logs.length === 0) { showToast("ไม่พบประวัติชาร์จไฟในระบบ", "error"); return; }
+
+        const rate = parseFloat(document.getElementById("setting-rate").value);
+        const capacity = parseFloat(document.getElementById("setting-capacity").value);
+
+        if (type === 'rate') {
+            if (confirm(`คุณยืนยันที่จะแก้ไขอัตราค่าไฟฟ้าของประวัติการชาร์จทั้งหมด ${state.logs.length} รายการ ให้เป็น ${rate} บาท/kWh หรือไม่?`)) {
+                state.logs = state.logs.map(log => {
+                    const newCost = log.energy * rate;
+                    return { ...log, rate: rate, cost: parseFloat(newCost.toFixed(2)) };
+                });
+                state.settings.electricityRate = rate;
+                saveData(); updateUI();
+                showToast("อัปเดตอัตราค่าไฟในประวัติสำเร็จ!");
+            }
+        } else if (type === 'capacity') {
+            if (confirm(`คุณยืนยันที่จะแก้ไขขนาดความจุแบตเตอรี่ของประวัติการชาร์จทั้งหมด ${state.logs.length} รายการ ให้เป็น ${capacity} kWh หรือไม่?`)) {
+                state.logs = state.logs.map(log => {
+                    const diffPercent = log.endPercent - log.startPercent;
+                    const newEnergy = (diffPercent * capacity) / 100;
+                    const newCost = newEnergy * log.rate;
+                    return { ...log, capacity: capacity, energy: parseFloat(newEnergy.toFixed(2)), cost: parseFloat(newCost.toFixed(2)) };
+                });
+                state.settings.batteryCapacity = capacity;
+                saveData(); updateUI();
+                showToast("อัปเดตความจุแบตเตอรี่ในประวัติสำเร็จ!");
+            }
+        }
+    }
+
+    // ===== CHARGING LOG =====
+    function handleSaveLog(event) {
+        event.preventDefault();
+        if (!isAdmin) { showToast("กรุณาเข้าสู่ระบบ Admin ก่อนบันทึกข้อมูล", "error"); return; }
+        
+        const userId = document.getElementById("log-user").value;
+        const date = getSelectedDate();
+        const start = parseInt(document.getElementById("log-start").value);
+        const end = parseInt(document.getElementById("log-end").value);
+
+        if (!userId) { showToast("กรุณาเลือกหรือสร้างผู้ใช้ก่อนบันทึกการชาร์จ", "error"); return; }
+        if (!date) { showToast("กรุณาเลือกวันที่ชาร์จไฟ", "error"); return; }
+        if (end <= start) { showToast("แบตเตอรี่สิ้นสุดต้องมากกว่าแบตเตอรี่เริ่มต้น", "error"); return; }
+
+        const capacity = state.settings.batteryCapacity;
+        const rate = state.settings.electricityRate;
+        const diffPercent = end - start;
+        const energy = (diffPercent * capacity) / 100;
+        const cost = energy * rate;
+
+        const newLog = {
+            id: 'log-' + Date.now(),
+            userId: userId,
+            date: date,
+            startPercent: start,
+            endPercent: end,
+            capacity: capacity,
+            rate: rate,
+            energy: parseFloat(energy.toFixed(2)),
+            cost: parseFloat(cost.toFixed(2))
+        };
+
+        state.logs.push(newLog);
+        saveData();
+        updateUI();
+        
+        // Reset sliders
+        document.getElementById("log-start").value = 20;
+        document.getElementById("log-start-slider").value = 20;
+        document.getElementById("log-end").value = 80;
+        document.getElementById("log-end-slider").value = 80;
+        calculatePreview();
+        showToast("บันทึกประวัติการชาร์จสำเร็จ!");
+    }
+
+    function handleDeleteLog(logId) {
+        if (!isAdmin) { showToast("กรุณาเข้าสู่ระบบ Admin ก่อน", "error"); return; }
+        if (confirm("ยืนยันที่จะลบบันทึกประวัติการชาร์จครั้งนี้ใช่หรือไม่?")) {
+            state.logs = state.logs.filter(l => l.id !== logId);
+            saveData();
+            updateUI();
+            showToast("ลบข้อมูลประวัติการชาร์จแล้ว");
+        }
+    }
+
+    // ===== YEAR SELECTOR =====
+    function changeActiveYear() {
+        const yearSelect = document.getElementById("filter-year");
+        state.activeYear = parseInt(yearSelect.value);
+        saveData();
+        updateUI();
+        showToast(`เปลี่ยนมุมมองเป็นปีค.ศ. ${state.activeYear}`);
+    }
+
+    // ===== UI RENDER =====
+    function updateUI() {
+        renderDashboardStats();
+        renderMonthlyAccordion();
+        updateAnalyticsCharts();
+        renderUsers();
+    }
+
+    function renderDashboardStats() {
+        const yearLogs = state.logs.filter(log => {
+            const logYear = new Date(log.date + "T00:00:00").getFullYear();
+            return logYear === state.activeYear;
+        });
+
+        const totalCost = yearLogs.reduce((sum, log) => sum + log.cost, 0);
+        const totalEnergy = yearLogs.reduce((sum, log) => sum + log.energy, 0);
+        const count = yearLogs.length;
+        const avgCost = count > 0 ? (totalCost / count) : 0;
+
+        document.getElementById("dashboard-total-cost").innerText = totalCost.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById("dashboard-total-energy").innerText = totalEnergy.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.getElementById("dashboard-charge-count").innerText = count.toString();
+        document.getElementById("dashboard-avg-cost").innerText = avgCost.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        
+        document.getElementById("chart-year-title").innerText = `ค.ศ. ${state.activeYear}`;
+    }
+
+    function toggleMonthCollapse(monthIndex) {
+        const card = document.getElementById(`month-card-${monthIndex}`);
+        if (card.classList.contains("open")) {
+            card.classList.remove("open");
+        } else {
+            document.querySelectorAll(".month-card.open").forEach(c => c.classList.remove("open"));
+            card.classList.add("open");
+        }
+    }
+
+    function renderMonthlyAccordion() {
+        const container = document.getElementById("months-accordion-container");
+        container.innerHTML = "";
+
+        for (let m = 0; m < 12; m++) {
+            const monthLogs = state.logs.filter(log => {
+                const d = new Date(log.date + "T00:00:00");
+                return d.getFullYear() === state.activeYear && d.getMonth() === m;
+            });
+
+            monthLogs.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            const totalMonthCost = monthLogs.reduce((sum, l) => sum + l.cost, 0);
+            const totalMonthEnergy = monthLogs.reduce((sum, l) => sum + l.energy, 0);
+            
+            const userSplits = {};
+            state.users.forEach(u => {
+                userSplits[u.id] = { name: u.name, color: u.color, cost: 0, energy: 0 };
+            });
+
+            monthLogs.forEach(l => {
+                if (!userSplits[l.userId]) {
+                    userSplits[l.userId] = { name: "ผู้ใช้ที่ถูกลบ", color: "#6b7280", cost: 0, energy: 0 };
+                }
+                userSplits[l.userId].cost += l.cost;
+                userSplits[l.userId].energy += l.energy;
+            });
+
+            const hasData = monthLogs.length > 0;
+            const monthCard = document.createElement("div");
+            monthCard.id = `month-card-${m}`;
+            monthCard.className = `month-card ${hasData ? 'has-data' : ''}`;
+
+            let headerHTML = `
+                <div class="month-header" onclick="toggleMonthCollapse(${m})">
+                    <div class="month-title">
+                        <span class="month-badge ${hasData ? 'active' : 'zero'}">${monthLogs.length} ครั้ง</span>
+                        ${THAI_MONTHS[m]}
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1.5rem;">
+                        <div class="month-summary-mini">
+                            <div>ไฟรวม: <span class="month-summary-val">${totalMonthEnergy.toFixed(1)} หน่วย</span></div>
+                            <div>ค่าใช้จ่าย: <span class="month-summary-val cost">${totalMonthCost.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บ.</span></div>
+                        </div>
+                        <div class="month-header-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            let contentHTML = `<div class="month-content">`;
+            
+            if (!hasData) {
+                contentHTML += `
+                    <div class="empty-placeholder">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                        <span>ไม่มีบันทึกข้อมูลการชาร์จไฟในเดือน${THAI_MONTHS[m]} ค.ศ. ${state.activeYear}</span>
+                    </div>
+                `;
+            } else {
+                contentHTML += `
+                    <div class="split-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+                            <div class="split-title" style="margin-bottom: 0;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                                สรุปแชร์ยอดรายคน ประจำเดือน
+                            </div>
+                            <div style="display: flex; gap: 0.5rem;" class="print-no-print">
+                                <button onclick="event.stopPropagation(); copyLineSummary(${m})" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="คัดลอกข้อความเพื่อส่งเข้า Line">
+                                    📋 ส่งยอดเข้า Line
+                                </button>
+                                <button onclick="event.stopPropagation(); openPrintModal(${m})" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" title="พิมพ์ใบสรุปยอดค่าไฟ">
+                                    🖨️ พิมพ์บิลค่าไฟ
+                                </button>
+                            </div>
+                        </div>
+                        <div class="split-grid">
+                `;
+                
+                Object.keys(userSplits).forEach(uId => {
+                    const uData = userSplits[uId];
+                    if (uData.cost > 0) {
+                        contentHTML += `
+                            <div class="split-item">
+                                <span class="user-color" style="background-color: ${uData.color};"></span>
+                                <span>${uData.name}:</span>
+                                <span class="split-value" style="color: ${uData.color};">${uData.cost.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท</span>
+                                <span style="font-size:0.7rem; color:var(--text-secondary);">(${uData.energy.toFixed(1)} หน่วย)</span>
+                            </div>
+                        `;
+                    }
+                });
+
+                contentHTML += `
+                        </div>
+                    </div>
+                `;
+
+                // Table
+                const deleteColHeader = isAdmin ? `<th style="text-align:center;">ลบ</th>` : "";
+                contentHTML += `
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>วันที่ชาร์จ</th>
+                                    <th>ผู้ใช้งาน</th>
+                                    <th style="text-align:center;">ช่วงแบตเตอรี่</th>
+                                    <th style="text-align:right;">ชาร์จเพิ่ม (%)</th>
+                                    <th style="text-align:right;">พลังงาน (kWh)</th>
+                                    <th style="text-align:right;">ราคาประเมิน</th>
+                                    ${deleteColHeader}
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                monthLogs.forEach(log => {
+                    const matchedUser = state.users.find(u => u.id === log.userId) || { name: "ผู้ใช้ที่ถูกลบ", color: "#6b7280" };
+                    const diffPercent = log.endPercent - log.startPercent;
+                    
+                    const logDate = new Date(log.date + "T00:00:00");
+                    const formattedDate = logDate.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' });
+
+                    const deleteCol = isAdmin ? `
+                        <td style="text-align:center;">
+                            <button class="user-delete-btn" onclick="handleDeleteLog('${log.id}')" style="margin: 0 auto;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        </td>` : "";
+
+                    contentHTML += `
+                        <tr>
+                            <td>${formattedDate}</td>
+                            <td>
+                                <span class="user-tag" style="background-color: ${matchedUser.color}20; color: ${matchedUser.color}; border: 1px solid ${matchedUser.color}40;">
+                                    <span class="user-color" style="background-color: ${matchedUser.color}; margin-right:0;"></span>
+                                    ${matchedUser.name}
+                                </span>
+                            </td>
+                            <td class="cell-numbers" style="text-align:center; color: var(--text-secondary);">
+                                ${log.startPercent}% ➡️ ${log.endPercent}%
+                            </td>
+                            <td class="cell-numbers" style="text-align:right; font-weight:600; color: var(--primary);">
+                                +${diffPercent}%
+                            </td>
+                            <td class="cell-numbers" style="text-align:right;">${log.energy.toFixed(2)}</td>
+                            <td class="cell-numbers" style="text-align:right; font-weight: 600; color: var(--text-primary);">
+                                ${log.cost.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                            </td>
+                            ${deleteCol}
+                        </tr>
+                    `;
+                });
+
+                contentHTML += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            contentHTML += `</div>`;
+
+            monthCard.innerHTML = headerHTML + contentHTML;
+            container.appendChild(monthCard);
+        }
+
+        // Auto-open current month
+        const today = new Date();
+        const currentMonthIdx = today.getMonth();
+        const currentYear = today.getFullYear();
+        
+        if (state.activeYear === currentYear) {
+            const currentMonthCard = document.getElementById(`month-card-${currentMonthIdx}`);
+            if (currentMonthCard) currentMonthCard.classList.add("open");
+        } else {
+            for (let m = 0; m < 12; m++) {
+                const monthLogs = state.logs.filter(log => {
+                    const d = new Date(log.date + "T00:00:00");
+                    return d.getFullYear() === state.activeYear && d.getMonth() === m;
+                });
+                if (monthLogs.length > 0) {
+                    const targetCard = document.getElementById(`month-card-${m}`);
+                    if (targetCard) { targetCard.classList.add("open"); break; }
+                }
+            }
+        }
+    }
+
+    // ===== CHARTS =====
+    function updateAnalyticsCharts() {
+        if (monthlyChartInstance) monthlyChartInstance.destroy();
+        if (userChartInstance) userChartInstance.destroy();
+
+        const yearLogs = state.logs.filter(log => {
+            const logYear = new Date(log.date + "T00:00:00").getFullYear();
+            return logYear === state.activeYear;
+        });
+
+        const datasets = state.users.map(user => {
+            const userData = Array(12).fill(0);
+            yearLogs.forEach(log => {
+                if (log.userId === user.id) {
+                    const m = new Date(log.date + "T00:00:00").getMonth();
+                    userData[m] += log.cost;
+                }
+            });
+            return {
+                label: user.name,
+                data: userData.map(v => parseFloat(v.toFixed(2))),
+                backgroundColor: user.color + 'd0',
+                borderColor: user.color,
+                borderWidth: 1.5,
+                borderRadius: 4
+            };
+        });
+
+        const deletedUserLogs = yearLogs.filter(log => !state.users.some(u => u.id === log.userId));
+        if (deletedUserLogs.length > 0) {
+            const deletedData = Array(12).fill(0);
+            deletedUserLogs.forEach(log => {
+                const m = new Date(log.date + "T00:00:00").getMonth();
+                deletedData[m] += log.cost;
+            });
+            datasets.push({
+                label: "ผู้ใช้ที่ถูกลบ",
+                data: deletedData.map(v => parseFloat(v.toFixed(2))),
+                backgroundColor: 'rgba(107, 114, 128, 0.75)',
+                borderColor: '#6b7280',
+                borderWidth: 1.5,
+                borderRadius: 4
+            });
+        }
+
+        const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+        monthlyChartInstance = new Chart(ctxMonthly, {
+            type: 'bar',
+            data: {
+                labels: THAI_MONTHS.map(m => m.substring(0, 3)),
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        display: true,
+                        position: 'top',
+                        labels: { color: '#475569', boxWidth: 10, font: { family: 'Prompt', size: 10 } }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return `ค่าไฟ (${context.dataset.label}): ${context.parsed.y.toLocaleString('th-TH')} บาท`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                        ticks: { color: '#475569', font: { family: 'Prompt' } }
+                    },
+                    x: {
+                        stacked: true,
+                        grid: { display: false },
+                        ticks: { color: '#475569', font: { family: 'Prompt' } }
+                    }
+                }
+            }
+        });
+
+        // Doughnut chart
+        const userCostsMap = {};
+        state.users.forEach(u => { userCostsMap[u.id] = { name: u.name, color: u.color, cost: 0 }; });
+
+        yearLogs.forEach(log => {
+            if (!userCostsMap[log.userId]) {
+                userCostsMap[log.userId] = { name: "ผู้ใช้ที่ถูกลบ", color: "#6b7280", cost: 0 };
+            }
+            userCostsMap[log.userId].cost += log.cost;
+        });
+
+        const usersForChart = Object.values(userCostsMap).filter(u => u.cost > 0);
+        
+        const ctxUser = document.getElementById('userChart').getContext('2d');
+        
+        if (usersForChart.length === 0) {
+            userChartInstance = new Chart(ctxUser, {
+                type: 'doughnut',
+                data: {
+                    labels: ['ไม่มีข้อมูลสำหรับปีนี้'],
+                    datasets: [{ data: [1], backgroundColor: ['rgba(0, 0, 0, 0.05)'], borderWidth: 0 }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, labels: { color: '#475569', font: { family: 'Prompt' } } },
+                        tooltip: { enabled: false }
+                    }
+                }
+            });
+            return;
+        }
+
+        userChartInstance = new Chart(ctxUser, {
+            type: 'doughnut',
+            data: {
+                labels: usersForChart.map(u => u.name),
+                datasets: [{
+                    data: usersForChart.map(u => parseFloat(u.cost.toFixed(2))),
+                    backgroundColor: usersForChart.map(u => u.color),
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#475569', boxWidth: 12, font: { family: 'Prompt', size: 11 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const val = context.parsed;
+                                const pct = ((val / total) * 100).toFixed(1);
+                                return ` ${context.label}: ${val.toLocaleString('th-TH')} บาท (${pct}%)`;
+                            }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        });
+    }
+
+    // ===== EXCEL EXPORT / IMPORT =====
+    function exportExcel() {
+        if (typeof XLSX === 'undefined') {
+            showToast("ไม่สามารถโหลดไลบรารี Excel ได้ กรุณาเชื่อมต่ออินเทอร์เน็ต", "error");
+            return;
+        }
+
+        const logsData = state.logs.map(log => {
+            const user = state.users.find(u => u.id === log.userId) || { name: "ผู้ใช้ที่ถูกลบ" };
+            const diffPercent = log.endPercent - log.startPercent;
+            return {
+                "วันที่ชาร์จ": log.date,
+                "ผู้ใช้งาน": user.name,
+                "รหัสผู้ใช้ (สำหรับเชื่อมข้อมูล)": log.userId,
+                "แบตเตอรี่เริ่มต้น (%)": log.startPercent,
+                "แบตเตอรี่สิ้นสุด (%)": log.endPercent,
+                "ชาร์จเพิ่ม (%)": diffPercent,
+                "ความจุแบตเตอรี่ (kWh)": log.capacity,
+                "อัตราค่าไฟฟ้า (บาท/kWh)": log.rate,
+                "พลังงานที่ชาร์จได้ (kWh)": log.energy,
+                "ค่าไฟฟ้า (บาท)": log.cost
+            };
+        });
+
+        const usersData = state.users.map(u => ({
+            "รหัสผู้ใช้": u.id,
+            "ชื่อผู้ใช้งาน": u.name,
+            "รหัสสีประจำตัว": u.color
+        }));
+
+        const settingsData = [{
+            "อัตราค่าไฟเริ่มต้น (บาท/kWh)": state.settings.electricityRate,
+            "ขนาดแบตรถยนต์เริ่มต้น (kWh)": state.settings.batteryCapacity,
+            "ปีที่บันทึกข้อมูล": state.activeYear
+        }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logsData), "ประวัติการชาร์จ");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(usersData), "รายชื่อผู้ใช้งาน");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(settingsData), "การตั้งค่าระบบ");
+
+        const dateStr = new Date().toISOString().split('T')[0];
+        XLSX.writeFile(wb, `EV_Charging_Backup_${dateStr}.xlsx`);
+        showToast("ส่งออกข้อมูลเป็นไฟล์ Excel สำเร็จ!");
+    }
+
+    function triggerImport() {
+        document.getElementById("import-file-input").click();
+    }
+
+    function importExcel(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        if (typeof XLSX === 'undefined') {
+            showToast("ไม่สามารถโหลดไลบรารี Excel ได้", "error");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+
+                const wsSettings = workbook.Sheets["การตั้งค่าระบบ"];
+                if (!wsSettings) { showToast("ไม่พบแผ่นงาน 'การตั้งค่าระบบ' ในไฟล์", "error"); return; }
+                const settingsJson = XLSX.utils.sheet_to_json(wsSettings)[0];
+
+                const wsUsers = workbook.Sheets["รายชื่อผู้ใช้งาน"];
+                if (!wsUsers) { showToast("ไม่พบแผ่นงาน 'รายชื่อผู้ใช้งาน' ในไฟล์", "error"); return; }
+                const usersJson = XLSX.utils.sheet_to_json(wsUsers);
+
+                const wsLogs = workbook.Sheets["ประวัติการชาร์จ"];
+                if (!wsLogs) { showToast("ไม่พบแผ่นงาน 'ประวัติการชาร์จ' ในไฟล์", "error"); return; }
+                const logsJson = XLSX.utils.sheet_to_json(wsLogs);
+
+                const newSettings = {
+                    electricityRate: parseFloat(settingsJson["อัตราค่าไฟเริ่มต้น (บาท/kWh)"]) || 4.60,
+                    batteryCapacity: parseFloat(settingsJson["ขนาดแบตรถยนต์เริ่มต้น (kWh)"]) || 56.1
+                };
+
+                const newActiveYear = parseInt(settingsJson["ปีที่บันทึกข้อมูล"]) || new Date().getFullYear();
+
+                const newUsers = usersJson.map(u => ({
+                    id: u["รหัสผู้ใช้"] ? String(u["รหัสผู้ใช้"]) : 'u-' + Date.now() + Math.random(),
+                    name: String(u["ชื่อผู้ใช้งาน"]),
+                    color: String(u["รหัสสีประจำตัว"])
+                }));
+
+                const newLogs = logsJson.map(log => {
+                    let userId = log["รหัสผู้ใช้ (สำหรับเชื่อมข้อมูล)"] ? String(log["รหัสผู้ใช้ (สำหรับเชื่อมข้อมูล)"]) : "";
+                    if (!newUsers.some(u => u.id === userId)) {
+                        const matchByName = newUsers.find(u => u.name === log["ผู้ใช้งาน"]);
+                        if (matchByName) {
+                            userId = matchByName.id;
+                        } else {
+                            const tempUserId = 'u-' + Date.now() + Math.random();
+                            newUsers.push({ id: tempUserId, name: log["ผู้ใช้งาน"] || "ผู้ใช้งานนิรนาม", color: "#6b7280" });
+                            userId = tempUserId;
+                        }
+                    }
+
+                    return {
+                        id: 'log-' + Date.now() + Math.random(),
+                        userId: userId,
+                        date: log["วันที่ชาร์จ"] ? String(log["วันที่ชาร์จ"]) : new Date().toISOString().split('T')[0],
+                        startPercent: parseInt(log["แบตเตอรี่เริ่มต้น (%)"]) || 0,
+                        endPercent: parseInt(log["แบตเตอรี่สิ้นสุด (%)"]) || 100,
+                        capacity: parseFloat(log["ความจุแบตเตอรี่ (kWh)"]) || 56.1,
+                        rate: parseFloat(log["อัตราค่าไฟฟ้า (บาท/kWh)"]) || 4.60,
+                        energy: parseFloat(log["พลังงานที่ชาร์จได้ (kWh)"]),
+                        cost: parseFloat(log["ค่าไฟฟ้า (บาท)"])
+                    };
+                });
+
+                state.settings = newSettings;
+                state.users = newUsers;
+                state.logs = newLogs;
+                state.activeYear = newActiveYear;
+
+                saveData();
+
+                document.getElementById("setting-rate").value = state.settings.electricityRate;
+                document.getElementById("setting-capacity").value = state.settings.batteryCapacity;
+                buildYearSelector();
+
+                updateUI();
+                showToast("นำเข้าข้อมูลจากไฟล์ Excel สำเร็จ!");
+            } catch (err) {
+                showToast("นำเข้าข้อมูลล้มเหลว กรุณาตรวจสอบความถูกต้องของไฟล์ Excel", "error");
+                console.error("XLSX Import error", err);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+        event.target.value = "";
+    }
+
+    function handleResetAll() {
+        if (confirm("🚨 คำเตือน: คุณยืนยันที่จะลบข้อมูลผู้ใช้งานและประวัติการชาร์จไฟทั้งหมดใช่หรือไม่? ข้อมูลทั้งหมดจะหายไปทันทีและไม่สามารถกู้คืนได้!")) {
+            state = {
+                settings: { batteryCapacity: 56.1, electricityRate: 4.60 },
+                users: [
+                    { id: "u-default-1", name: "ต้น", color: "#10b981" },
+                    { id: "u-default-2", name: "ต้า", color: "#3b82f6" }
+                ],
+                logs: [],
+                activeYear: new Date().getFullYear()
+            };
+            
+            saveData();
+            document.getElementById("setting-rate").value = state.settings.electricityRate;
+            document.getElementById("setting-capacity").value = state.settings.batteryCapacity;
+            buildYearSelector();
+            updateUI();
+            showToast("ล้างข้อมูลและเริ่มต้นระบบใหม่เรียบร้อยแล้ว", "error");
+        }
+    }
+
+    // ===== LINE SUMMARY & PRINT INVOICE =====
+    function copyLineSummary(monthIndex) {
+        const monthLogs = state.logs.filter(log => {
+            const d = new Date(log.date + "T00:00:00");
+            return d.getFullYear() === state.activeYear && d.getMonth() === monthIndex;
+        });
+
+        const totalMonthCost = monthLogs.reduce((sum, l) => sum + l.cost, 0);
+        const totalMonthEnergy = monthLogs.reduce((sum, l) => sum + l.energy, 0);
+
+        const userSplits = {};
+        state.users.forEach(u => { userSplits[u.id] = { name: u.name, cost: 0, energy: 0 }; });
+
+        monthLogs.forEach(l => {
+            if (!userSplits[l.userId]) { userSplits[l.userId] = { name: "ผู้ใช้ที่ถูกลบ", cost: 0, energy: 0 }; }
+            userSplits[l.userId].cost += l.cost;
+            userSplits[l.userId].energy += l.energy;
+        });
+
+        let summaryText = `🔌 สรุปยอดค่าชาร์จไฟ EV ประจำเดือน ${THAI_MONTHS[monthIndex]} ${state.activeYear}\n`;
+        summaryText += `---------------------------------------\n`;
+        summaryText += `🔋 พลังงานชาร์จรวม: ${totalMonthEnergy.toFixed(1)} หน่วย (kWh)\n`;
+        summaryText += `💰 ค่าไฟฟ้ารวมทั้งสิ้น: ${totalMonthCost.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท\n\n`;
+        summaryText += `💸 สรุปเรียกเก็บรายบุคคล:\n`;
+
+        let hasSplits = false;
+        Object.keys(userSplits).forEach(uId => {
+            const uData = userSplits[uId];
+            if (uData.cost > 0) {
+                summaryText += `- ${uData.name}: ${uData.cost.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท (${uData.energy.toFixed(1)} หน่วย)\n`;
+                hasSplits = true;
+            }
+        });
+
+        if (!hasSplits) { summaryText += `(ไม่มีประวัติการชาร์จในเดือนนี้)\n`; }
+        summaryText += `\n(บันทึกด้วยระบบ EV Charger Calculator • อัตราค่าไฟ ${state.settings.electricityRate} บาท/หน่วย)`;
+
+        navigator.clipboard.writeText(summaryText).then(() => {
+            showToast("คัดลอกข้อความสรุปค่าไฟเพื่อส่ง Line สำเร็จ!");
+        }).catch(err => {
+            showToast("ไม่สามารถคัดลอกได้โดยอัตโนมัติ กรุณาลองอีกครั้ง", "error");
+        });
+    }
+
+    function openPrintModal(monthIndex) {
+        const modal = document.getElementById("print-modal");
+        const body = document.getElementById("print-modal-body");
+
+        const monthLogs = state.logs.filter(log => {
+            const d = new Date(log.date + "T00:00:00");
+            return d.getFullYear() === state.activeYear && d.getMonth() === monthIndex;
+        });
+
+        const totalMonthCost = monthLogs.reduce((sum, l) => sum + l.cost, 0);
+        const totalMonthEnergy = monthLogs.reduce((sum, l) => sum + l.energy, 0);
+
+        const userSplits = {};
+        state.users.forEach(u => { userSplits[u.id] = { name: u.name, color: u.color, cost: 0, energy: 0 }; });
+        monthLogs.forEach(l => {
+            if (!userSplits[l.userId]) { userSplits[l.userId] = { name: "ผู้ใช้ที่ถูกลบ", color: "#6b7280", cost: 0, energy: 0 }; }
+            userSplits[l.userId].cost += l.cost;
+            userSplits[l.userId].energy += l.energy;
+        });
+
+        const todayStr = new Date().toLocaleDateString('th-TH', { day: '2-digit', month: 'long', year: 'numeric' });
+
+        let rowsHTML = "";
+        Object.keys(userSplits).forEach(uId => {
+            const uData = userSplits[uId];
+            if (uData.cost > 0) {
+                rowsHTML += `
+                    <tr>
+                        <td style="padding: 0.65rem 0.5rem; border-bottom: 1px solid #e2e8f0; font-weight: 500;">
+                            <span class="user-color" style="background-color: ${uData.color}; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.4rem;"></span>
+                            ${uData.name}
+                        </td>
+                        <td style="padding: 0.65rem 0.5rem; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: 'Inter';">${uData.energy.toFixed(1)} หน่วย</td>
+                        <td style="padding: 0.65rem 0.5rem; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: 'Inter'; font-weight: 600; color: #0f172a;">
+                            ${uData.cost.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+
+        if (rowsHTML === "") {
+            rowsHTML = `<tr><td colspan="3" style="padding: 2rem; text-align: center; color: #94a3b8;">ไม่มีประวัติการชาร์จชำระในเดือนนี้</td></tr>`;
+        }
+
+        body.innerHTML = `
+            <div style="text-align: center; margin-bottom: 1.5rem;">
+                <h2 style="font-size: 1.3rem; font-weight: 700; color: #0f172a; margin-bottom: 0.25rem;">ใบแจ้งยอดสรุปค่าไฟชาร์จ EV</h2>
+                <p style="font-size: 0.85rem; color: #64748b;">ประจำเดือน${THAI_MONTHS[monthIndex]} ปี ค.ศ. ${state.activeYear}</p>
+            </div>
+
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #475569; margin-bottom: 0.4rem;">
+                    <span>รุ่นรถยนต์ไฟฟ้า:</span>
+                    <strong>Deepal S05 BEV Max (${state.settings.batteryCapacity} kWh)</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #475569; margin-bottom: 0.4rem;">
+                    <span>พลังงานไฟฟ้ารวมที่ใช้:</span>
+                    <strong>${totalMonthEnergy.toFixed(1)} kWh (หน่วย)</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #475569; margin-bottom: 0.4rem;">
+                    <span>อัตราค่าไฟฟ้ากลาง:</span>
+                    <strong>${state.settings.electricityRate} บาท / หน่วย</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 1.05rem; border-top: 1px dashed #cbd5e1; padding-top: 0.5rem; margin-top: 0.5rem; color: #0f172a;">
+                    <strong>ค่าใช้จ่ายรวมทั้งสิ้น:</strong>
+                    <strong style="color: #047857; font-size: 1.15rem; font-family: 'Inter';">${totalMonthCost.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท</strong>
+                </div>
+            </div>
+
+            <h3 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; border-bottom: 1px solid #cbd5e1; padding-bottom: 0.25rem; color: #1e293b;">สรุปยอดเรียกเก็บรายบุคคล</h3>
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 1.5rem;">
+                <thead>
+                    <tr style="background: #f1f5f9; color: #475569; text-align: left;">
+                        <th style="padding: 0.5rem;">ผู้ใช้งาน</th>
+                        <th style="padding: 0.5rem; text-align: right;">หน่วยที่ใช้ชาร์จ</th>
+                        <th style="padding: 0.5rem; text-align: right;">ยอดโอนชำระ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rowsHTML}
+                </tbody>
+            </table>
+
+            <div style="text-align: center; font-size: 0.75rem; color: #94a3b8; margin-top: 2rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
+                พิมพ์ ณ วันที่ ${todayStr} • EV Home Charger Calculator &amp; Tracker
+            </div>
+        `;
+
+        modal.classList.add("open");
+    }
+
+    function closePrintModal() {
+        document.getElementById("print-modal").classList.remove("open");
+    }
+
+    function triggerPrintInvoice() {
+        window.print();
+    }
+
+    // ===== EXPOSE TO GLOBAL SCOPE FOR HTML INLINE EVENT HANDLERS =====
+    window.changeActiveYear = changeActiveYear;
+    window.openLoginModal = openLoginModal;
+    window.closeLoginModal = closeLoginModal;
+    window.doLogin = doLogin;
+    window.doLogout = doLogout;
+    window.handleSaveLog = handleSaveLog;
+    window.syncStartSlider = syncStartSlider;
+    window.syncStartInput = syncStartInput;
+    window.syncEndSlider = syncEndSlider;
+    window.syncEndInput = syncEndInput;
+    window.handleSaveSettings = handleSaveSettings;
+    window.applySettingsRetroactive = applySettingsRetroactive;
+    window.handleAddUser = handleAddUser;
+    window.handleDeleteUser = handleDeleteUser;
+    window.handleDeleteLog = handleDeleteLog;
+    window.toggleMonthCollapse = toggleMonthCollapse;
+    window.copyLineSummary = copyLineSummary;
+    window.openPrintModal = openPrintModal;
+    window.closePrintModal = closePrintModal;
+    window.triggerPrintInvoice = triggerPrintInvoice;
+    window.exportExcel = exportExcel;
+    window.checkAdminThenImport = checkAdminThenImport;
+    window.checkAdminThenReset = checkAdminThenReset;
+    window.importExcel = importExcel;
+
+    // ===== APP INIT =====
+    window.addEventListener('DOMContentLoaded', () => {
+        loadData();
+        buildDatePickers();
+        buildYearSelector();
+        applyRoleUI();
+        renderUsers();
+        updateUI();
+        calculatePreview();
+    });
+</script>
+</body>
+</html>
